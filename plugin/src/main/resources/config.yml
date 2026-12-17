@@ -1,0 +1,76 @@
+# AntiFreecam configuration
+# config-version is managed by the plugin. Do not change it manually.
+config-version: 1
+
+# Master switch. When false, no packet is modified.
+enabled: true
+
+# Worlds that are not listed under "worlds" use these defaults.
+default-enabled: true
+
+# How many blocks from the top of each column stay visible.
+# 5 means: surface, surface-1, surface-2, surface-3, surface-4.
+# Everything below surface-5 is hidden unless the player has line of sight.
+surface-layers: 5
+
+# Fill material used for hidden blocks: AUTO or a Bukkit material name.
+# AUTO picks the dominant natural material of the section, which keeps the
+# hidden wall visually consistent with the surrounding rock.
+fill-material: AUTO
+
+# Visibility ray tracing.
+visibility:
+  # Maximum distance, in blocks, that a ray may reveal.
+  reveal-radius: 40
+  # Radius of the flood fill that keeps the player's own tunnel walkable.
+  near-radius: 6
+  # Radius around the eye where sampled air is expanded to the full tunnel
+  # cross-section. Larger = smoother cave walls, more CPU.
+  dilation-radius: 16
+  # Number of spherical directions sampled per update. 512 is a good default.
+  ray-count: 512
+  # How often a player's visibility is recomputed.
+  update-interval-ticks: 4
+  # Moving less than this keeps the previous visibility snapshot.
+  movement-threshold: 2.0
+  # Soft per-tick budget for all visibility work. The task stops when reached.
+  max-millis-per-tick: 4
+
+masking:
+  # Blank light arrays of fully hidden sections so light gradients cannot leak caves.
+  hide-light: true
+  # Cancel block entity / block action / break animation packets for hidden blocks.
+  filter-block-entities: true
+  filter-block-actions: true
+  # Cancel particle/sound/effect packets originating from hidden blocks.
+  filter-effects: true
+  filter-sounds: true
+  # Global maximum number of chunk resends per tick after visibility changes.
+  max-chunk-resends-per-tick: 8
+  # Do not resend a chunk when fewer than this many blocks changed visibility.
+  # Filters out micro-movement jitter; real tunnel reveals change far more.
+  resend-min-changed-blocks: 24
+
+interaction:
+  # Reject digging/placing on hidden blocks beyond this distance from the eye.
+  guard: true
+  reach: 6.0
+
+worlds:
+  world:
+    enabled: true
+    surface-layers: 5
+    fill-material: AUTO
+  world_nether:
+    enabled: true
+    surface-layers: 5
+    fill-material: NETHERRACK
+  world_the_end:
+    enabled: true
+    surface-layers: 5
+    fill-material: END_STONE
+
+debug: false
+
+
+

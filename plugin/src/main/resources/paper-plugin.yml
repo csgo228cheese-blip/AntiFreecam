@@ -1,0 +1,23 @@
+name: AntiFreecam
+version: '${project.version}'
+main: dev.serverdev.vision.antifreecam.AntiFreecamPlugin
+api-version: '1.21'
+description: Server-side terrain visibility enforcement for Paper.
+authors: [ServerDev]
+dependencies:
+  server:
+    packetevents:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    AntiESP:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  antifreecam.admin:
+    description: Allows reloading, inspecting and tuning AntiFreecam.
+    default: op
+  antifreecam.bypass:
+    description: Skips all terrain masking for this player.
+    default: false

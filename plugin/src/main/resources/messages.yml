@@ -1,0 +1,25 @@
+# AntiFreecam messages. MiniMessage formatting is used.
+prefix: "<gray>[<aqua>AntiFreecam</aqua>]</gray> "
+
+command:
+  no-permission: "<red>You do not have permission to use this command.</red>"
+  player-only: "<red>This subcommand can only be used by a player.</red>"
+  unknown: "<red>Unknown subcommand. Use <white>/antifreecam help</white>.</red>"
+  help:
+    - "<gray>AntiFreecam commands:</gray>"
+    - "<white>/antifreecam reload</white> <dark_gray>-</dark_gray> reload config and messages"
+    - "<white>/antifreecam status</white> <dark_gray>-</dark_gray> show worlds, players and timings"
+    - "<white>/antifreecam debug</white> <dark_gray>-</dark_gray> toggle debug logging"
+    - "<white>/antifreecam block</white> <dark_gray>-</dark_gray> inspect the block you are looking at"
+  reloaded: "<green>Configuration and messages reloaded in <white><time> ms</white>.</green>"
+  status:
+    header: "<gray>AntiFreecam status</gray>"
+    line: "<gray><key>:</gray> <white><value></white>"
+  debug-on: "<green>Debug logging enabled.</green>"
+  debug-off: "<gray>Debug logging disabled.</gray>"
+  block:
+    header: "<gray>Block inspection</gray>"
+    position: "<gray>Position:</gray> <white><x>, <y>, <z></white>"
+    surface: "<gray>Column top:</gray> <white><surface></white>"
+    state: "<gray>Visible to you:</gray> <white><visible></white>"
+    hidden: "<gray>Masked:</gray> <white><hidden></white>"
