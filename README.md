@@ -14,6 +14,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 | **AntiFreecam** (this plugin) | Which blocks below the surface band are hidden and with what fill |
 | [AntiESP](https://github.com/csgo228cheese-blip/AntiESP) | Entity visibility |
 | [AntiOre](https://github.com/csgo228cheese-blip/AntiOre) | Ore hiding |
+| [AntiBaritone](https://github.com/csgo228cheese-blip/AntiBaritone) | Baritone and pathfinding-automation detection (standalone; shares only PacketEvents) |
 
 ## Requirements
 
