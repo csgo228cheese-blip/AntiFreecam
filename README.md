@@ -36,7 +36,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.0.jar`, `AntiCore-1.0.0.jar` and `AntiFreecam-1.0.0.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.0.jar`, `AntiCore-1.0.1.jar` and `AntiFreecam-1.0.0.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
