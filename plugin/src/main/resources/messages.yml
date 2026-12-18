@@ -15,6 +15,7 @@ command:
   status:
     header: "<gray>AntiFreecam status</gray>"
     line: "<gray><key>:</gray> <white><value></white>"
+    hint: "<gray>Ray tracing and resend statistics: <white>/anticore status</white></gray>"
   debug-on: "<green>Debug logging enabled.</green>"
   debug-off: "<gray>Debug logging disabled.</gray>"
   block:

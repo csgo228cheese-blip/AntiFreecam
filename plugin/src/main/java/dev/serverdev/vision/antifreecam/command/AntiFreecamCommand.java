@@ -38,20 +38,14 @@ public final class AntiFreecamCommand implements BasicCommand {
             }
             case "status" -> {
                 plugin.messages().send(sender, "command.status.header", Map.of());
-                plugin.messages().send(sender, "command.status.line", Map.of("key", "enabled", "value", Boolean.toString(plugin.config().enabled())));
-                plugin.messages().send(sender, "command.status.line", Map.of("key", "worlds", "value", Integer.toString(plugin.worlds().worldCount())));
-                plugin.messages().send(sender, "command.status.line", Map.of("key", "tracked players", "value", Integer.toString(plugin.visions().trackedPlayers())));
-                plugin.messages().send(sender, "command.status.line", Map.of("key", "computes", "value", Long.toString(plugin.visions().computeCount())));
-                plugin.messages().send(sender, "command.status.line", Map.of("key", "avg compute ms", "value", String.format("%.3f", plugin.visions().averageComputeMillis())));
-                plugin.messages().send(sender, "command.status.line", Map.of("key", "debug", "value", Boolean.toString(plugin.debug())));
-                if (plugin.chunkListener() != null) {
-                    plugin.messages().send(sender, "command.status.line", Map.of("key", "chunks seen", "value", Long.toString(plugin.chunkListener().seen())));
-                    plugin.messages().send(sender, "command.status.line", Map.of("key", "chunks masked", "value", Long.toString(plugin.chunkListener().masked())));
-        plugin.messages().send(sender, "command.status.line", Map.of("key", "last compute", "value", plugin.visions().engine().lastTiming()));
-        plugin.messages().send(sender, "command.status.line", Map.of("key", "chunk mask avg ms", "value", String.format("%.3f", plugin.chunkListener().averageMaskMillis())));
-        plugin.messages().send(sender, "command.status.line", Map.of("key", "resends", "value", Long.toString(plugin.visions().resendCount()) + " avg " + String.format("%.3f", plugin.visions().averageResendMillis()) + "ms"));
-        plugin.messages().send(sender, "command.status.line", Map.of("key", "reasons", "value", plugin.visions().computeReasons()));
-                }
+                line(sender, "enabled", Boolean.toString(plugin.config().enabled()));
+                line(sender, "surface layers", Integer.toString(plugin.config().surfaceLayers()));
+                line(sender, "fill material", plugin.config().fillMaterial());
+                line(sender, "cached base masks", Long.toString(plugin.layer().cachedBases()));
+                line(sender, "base builds", Long.toString(plugin.layer().baseBuilds()));
+                line(sender, "per-player masks", Long.toString(plugin.layer().playerMasks()));
+                line(sender, "debug", Boolean.toString(plugin.debug()));
+                plugin.messages().send(sender, "command.status.hint", Map.of());
             }
             case "debug" -> {
                 boolean now = plugin.toggleDebug();
@@ -71,8 +65,9 @@ public final class AntiFreecamCommand implements BasicCommand {
                 int x = target.getX();
                 int y = target.getY();
                 int z = target.getZ();
-                int surface = plugin.visions().surfaceY(player.getWorld(), x, z);
-                boolean hidden = plugin.visions().isHidden(player, x, y, z);
+                int surface = plugin.core().surfaceY(player.getWorld(), x, z);
+                int layers = plugin.layer().surfaceLayers(player.getWorld());
+                boolean hidden = plugin.core().isHidden(player, x, y, z, layers);
                 plugin.messages().send(sender, "command.block.header", Map.of());
                 plugin.messages().send(sender, "command.block.position", Map.of("x", Integer.toString(x), "y", Integer.toString(y), "z", Integer.toString(z)));
                 plugin.messages().send(sender, "command.block.surface", Map.of("surface", Integer.toString(surface)));
@@ -81,6 +76,10 @@ public final class AntiFreecamCommand implements BasicCommand {
             }
             default -> plugin.messages().send(sender, "command.unknown", Map.of());
         }
+    }
+
+    private void line(CommandSender sender, String key, String value) {
+        plugin.messages().send(sender, "command.status.line", Map.of("key", key, "value", value));
     }
 
     @Override
@@ -97,5 +96,3 @@ public final class AntiFreecamCommand implements BasicCommand {
         return "antifreecam.admin";
     }
 }
-
-

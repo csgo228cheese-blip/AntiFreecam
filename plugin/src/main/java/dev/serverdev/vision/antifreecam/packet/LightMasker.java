@@ -1,7 +1,6 @@
 package dev.serverdev.vision.antifreecam.packet;
 
 import com.github.retrooper.packetevents.protocol.world.chunk.LightData;
-import dev.serverdev.vision.antifreecam.world.WorldCache;
 import dev.serverdev.vision.core.mask.MaskSettings;
 import dev.serverdev.vision.core.visibility.PlayerVisibility;
 import dev.serverdev.vision.core.world.ChunkData;

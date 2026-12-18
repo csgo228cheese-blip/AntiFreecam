@@ -8,9 +8,8 @@ import com.github.retrooper.packetevents.util.Vector3i;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEffect;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerParticle;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSoundEffect;
+import dev.serverdev.vision.antifreecam.AntiFreecamPlugin;
 import dev.serverdev.vision.antifreecam.config.PluginConfig;
-import dev.serverdev.vision.antifreecam.vision.PlayerVisionStates;
-import dev.serverdev.vision.antifreecam.world.WorldCache;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 
@@ -20,18 +19,15 @@ import org.bukkit.entity.Player;
  * packets are deliberately left to AntiESP.
  */
 public final class EffectPacketListener implements PacketListener {
-    private final PluginConfig config;
-    private final WorldCache worlds;
-    private final PlayerVisionStates visions;
+    private final AntiFreecamPlugin plugin;
 
-    public EffectPacketListener(PluginConfig config, WorldCache worlds, PlayerVisionStates visions) {
-        this.config = config;
-        this.worlds = worlds;
-        this.visions = visions;
+    public EffectPacketListener(AntiFreecamPlugin plugin) {
+        this.plugin = plugin;
     }
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
+        PluginConfig config = plugin.config();
         if (PacketGuard.SELF_SEND.get() || !config.enabled()) {
             return;
         }
@@ -49,7 +45,8 @@ public final class EffectPacketListener implements PacketListener {
         }
         Player player = event.getPlayer();
         if (player == null || player.getGameMode() == GameMode.SPECTATOR
-                || !worlds.isEnabled(player.getWorld()) || player.hasPermission("antifreecam.bypass")) {
+                || !plugin.layer().enabled(player.getWorld())
+                || player.hasPermission("antifreecam.bypass")) {
             return;
         }
         if (sound) {
@@ -65,7 +62,7 @@ public final class EffectPacketListener implements PacketListener {
         } else {
             WrapperPlayServerEffect wrapper = new WrapperPlayServerEffect(event);
             Vector3i pos = wrapper.getPosition();
-            if (visions.isHidden(player, pos.getX(), pos.getY(), pos.getZ())) {
+            if (hidden(player, pos.getX(), pos.getY(), pos.getZ())) {
                 event.setCancelled(true);
             }
         }
@@ -75,7 +72,11 @@ public final class EffectPacketListener implements PacketListener {
         if (position == null) {
             return false;
         }
-        return visions.isHidden(player, (int) Math.floor(position.getX()),
+        return hidden(player, (int) Math.floor(position.getX()),
                 (int) Math.floor(position.getY()), (int) Math.floor(position.getZ()));
+    }
+
+    private boolean hidden(Player player, int x, int y, int z) {
+        return plugin.core().isHidden(player, x, y, z, plugin.layer().surfaceLayers(player.getWorld()));
     }
 }

@@ -1,7 +1,5 @@
 package dev.serverdev.vision.antifreecam.config;
 
-import dev.serverdev.vision.core.visibility.VisibilitySettings;
-
 import java.util.Map;
 
 public record PluginConfig(
@@ -10,10 +8,6 @@ public record PluginConfig(
         boolean defaultEnabled,
         int surfaceLayers,
         String fillMaterial,
-        VisibilitySettings visibility,
-        int updateIntervalTicks,
-        double movementThreshold,
-        long maxComputeMillisPerTick,
         MaskOptions mask,
         InteractionOptions interaction,
         Map<String, WorldOptions> worlds,
@@ -23,8 +17,7 @@ public record PluginConfig(
     }
 
     public record MaskOptions(boolean hideLight, boolean filterBlockEntities, boolean filterBlockActions,
-                              boolean filterEffects, boolean filterSounds, int maxChunkResendsPerTick,
-                              int resendMinChangedBlocks) {
+                              boolean filterEffects, boolean filterSounds) {
     }
 
     public record InteractionOptions(boolean guard, double reach) {

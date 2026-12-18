@@ -18,23 +18,9 @@ surface-layers: 5
 # hidden wall visually consistent with the surrounding rock.
 fill-material: AUTO
 
-# Visibility ray tracing.
-visibility:
-  # Maximum distance, in blocks, that a ray may reveal.
-  reveal-radius: 40
-  # Radius of the flood fill that keeps the player's own tunnel walkable.
-  near-radius: 6
-  # Radius around the eye where sampled air is expanded to the full tunnel
-  # cross-section. Larger = smoother cave walls, more CPU.
-  dilation-radius: 16
-  # Number of spherical directions sampled per update. 512 is a good default.
-  ray-count: 512
-  # How often a player's visibility is recomputed.
-  update-interval-ticks: 4
-  # Moving less than this keeps the previous visibility snapshot.
-  movement-threshold: 2.0
-  # Soft per-tick budget for all visibility work. The task stops when reached.
-  max-millis-per-tick: 4
+# Ray tracing (reveal radius, ray count, async workers, look-ahead) lives in
+# AntiCore's config.yml, because AntiFreecam, AntiESP and AntiOre share one
+# visibility computation. AntiFreecam only decides the terrain policy.
 
 masking:
   # Blank light arrays of fully hidden sections so light gradients cannot leak caves.
@@ -45,11 +31,6 @@ masking:
   # Cancel particle/sound/effect packets originating from hidden blocks.
   filter-effects: true
   filter-sounds: true
-  # Global maximum number of chunk resends per tick after visibility changes.
-  max-chunk-resends-per-tick: 8
-  # Do not resend a chunk when fewer than this many blocks changed visibility.
-  # Filters out micro-movement jitter; real tunnel reveals change far more.
-  resend-min-changed-blocks: 24
 
 interaction:
   # Reject digging/placing on hidden blocks beyond this distance from the eye.
@@ -71,6 +52,3 @@ worlds:
     fill-material: END_STONE
 
 debug: false
-
-
-

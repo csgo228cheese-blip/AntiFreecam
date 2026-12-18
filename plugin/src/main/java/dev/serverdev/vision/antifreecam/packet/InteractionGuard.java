@@ -7,40 +7,34 @@ import com.github.retrooper.packetevents.protocol.player.DiggingAction;
 import com.github.retrooper.packetevents.util.Vector3i;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerBlockPlacement;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerDigging;
+import dev.serverdev.vision.antifreecam.AntiFreecamPlugin;
 import dev.serverdev.vision.antifreecam.api.PlayerFreecamAttemptEvent;
 import dev.serverdev.vision.antifreecam.config.PluginConfig;
-import dev.serverdev.vision.antifreecam.vision.PlayerVisionStates;
-import dev.serverdev.vision.antifreecam.world.WorldCache;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Rejects remote interaction with masked blocks. Legitimate mining targets a
  * visible block and is therefore never affected.
  */
 public final class InteractionGuard implements PacketListener {
-    private final JavaPlugin plugin;
-    private final PluginConfig config;
-    private final WorldCache worlds;
-    private final PlayerVisionStates visions;
+    private final AntiFreecamPlugin plugin;
 
-    public InteractionGuard(JavaPlugin plugin, PluginConfig config, WorldCache worlds, PlayerVisionStates visions) {
+    public InteractionGuard(AntiFreecamPlugin plugin) {
         this.plugin = plugin;
-        this.config = config;
-        this.worlds = worlds;
-        this.visions = visions;
     }
 
     @Override
     public void onPacketReceive(PacketReceiveEvent event) {
+        PluginConfig config = plugin.config();
         if (!config.enabled() || !config.interaction().guard()) {
             return;
         }
         Player player = event.getPlayer();
-        if (player == null || player.getGameMode() == org.bukkit.GameMode.SPECTATOR || !worlds.isEnabled(player.getWorld())) {
+        if (player == null || player.getGameMode() == org.bukkit.GameMode.SPECTATOR
+                || !plugin.layer().enabled(player.getWorld())) {
             return;
         }
         if (player.hasPermission("antifreecam.bypass")) {
@@ -67,7 +61,8 @@ public final class InteractionGuard implements PacketListener {
         } else {
             return;
         }
-        if (!visions.isHidden(player, pos.getX(), pos.getY(), pos.getZ())) {
+        int surfaceLayers = plugin.layer().surfaceLayers(player.getWorld());
+        if (!plugin.core().isHidden(player, pos.getX(), pos.getY(), pos.getZ(), surfaceLayers)) {
             return;
         }
         Location eye = player.getEyeLocation();

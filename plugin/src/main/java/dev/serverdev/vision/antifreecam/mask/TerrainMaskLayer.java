@@ -1,0 +1,164 @@
+package dev.serverdev.vision.antifreecam.mask;
+
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
+import com.github.retrooper.packetevents.protocol.world.chunk.Column;
+import com.github.retrooper.packetevents.protocol.world.chunk.LightData;
+import dev.serverdev.vision.anticore.api.ChunkMaskLayer;
+import dev.serverdev.vision.anticore.api.MaskedChunk;
+import dev.serverdev.vision.antifreecam.config.BlockStateResolver;
+import dev.serverdev.vision.antifreecam.config.PluginConfig;
+import dev.serverdev.vision.antifreecam.packet.LightMasker;
+import dev.serverdev.vision.core.mask.ChunkMasker;
+import dev.serverdev.vision.core.mask.MaskSettings;
+import dev.serverdev.vision.core.visibility.PlayerVisibility;
+import dev.serverdev.vision.core.world.ChunkData;
+import dev.serverdev.vision.core.world.WorldData;
+import org.bukkit.GameMode;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * AntiFreecam's chunk layer: fills hidden terrain below the protected surface
+ * band and blanks the light of fully hidden sections. The expensive masked
+ * form of a column is player-independent for most chunks at a large view
+ * distance, so it is built once and shared by every viewer.
+ */
+public final class TerrainMaskLayer implements ChunkMaskLayer {
+    private static final class Base {
+        volatile Column column;
+        volatile LightData light;
+        volatile int layers = -1;
+        volatile int fill = Integer.MIN_VALUE;
+        volatile boolean hideLight;
+
+        Column get(TerrainMaskLayer owner, ChunkData data, Column original, LightData originalLight,
+                   MaskSettings settings, boolean maskLight) {
+            Column result = column;
+            if (result != null && layers == settings.surfaceLayers() && fill == settings.fillStateId()
+                    && hideLight == maskLight) {
+                return result;
+            }
+            synchronized (this) {
+                if (column == null || layers != settings.surfaceLayers() || fill != settings.fillStateId()
+                        || hideLight != maskLight) {
+                    Column masked = ChunkMasker.mask(original, data, null, settings, owner.version);
+                    LightData maskedLight = maskLight && originalLight != null
+                            ? LightMasker.mask(originalLight, data, null, settings) : originalLight;
+                    light = maskedLight;
+                    layers = settings.surfaceLayers();
+                    fill = settings.fillStateId();
+                    hideLight = maskLight;
+                    column = masked;
+                    owner.baseBuilds.increment();
+                }
+                return column;
+            }
+        }
+    }
+
+    private final ClientVersion version;
+    private final BlockStateResolver fillResolver;
+    private volatile PluginConfig config;
+    private final Map<UUID, Map<Long, Base>> bases = new ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.LongAdder baseBuilds = new java.util.concurrent.atomic.LongAdder();
+    private final java.util.concurrent.atomic.LongAdder maskedColumns = new java.util.concurrent.atomic.LongAdder();
+
+    public TerrainMaskLayer(PluginConfig config, ClientVersion version, BlockStateResolver fillResolver) {
+        this.config = config;
+        this.version = version;
+        this.fillResolver = fillResolver;
+    }
+
+    public void reload(PluginConfig newConfig) {
+        this.config = newConfig;
+        bases.clear();
+    }
+
+    @Override
+    public int order() {
+        return 200;
+    }
+
+    @Override
+    public boolean enabled(World world) {
+        PluginConfig current = config;
+        return current.enabled() && current.world(world.getName()).enabled();
+    }
+
+    public int surfaceLayers(World world) {
+        return config.world(world.getName()).surfaceLayers();
+    }
+
+    public MaskSettings settings(World world) {
+        PluginConfig current = config;
+        PluginConfig.WorldOptions options = current.world(world.getName());
+        int fill = fillResolver.resolve(options.fillMaterial());
+        return new MaskSettings(options.surfaceLayers(), fill, current.mask().filterBlockEntities());
+    }
+
+    @Override
+    public MaskedChunk mask(Player player, ChunkData data, Column column, LightData light,
+                            PlayerVisibility visibility) {
+        World world = player.getWorld();
+        if (!enabled(world) || player.getGameMode() == GameMode.SPECTATOR
+                || player.hasPermission("antifreecam.bypass")) {
+            return new MaskedChunk(column, light);
+        }
+        MaskSettings settings = settings(world);
+        boolean maskLight = config.mask().hideLight();
+        if (visibility == null || !visibility.hasVisibilityInChunk(data.chunkX(), data.chunkZ())) {
+            Base base = bases.computeIfAbsent(world.getUID(), id -> new ConcurrentHashMap<>())
+                    .computeIfAbsent(WorldData.chunkKey(data.chunkX(), data.chunkZ()), key -> new Base());
+            Column baseColumn = base.get(this, data, column, light, settings, maskLight);
+            return new MaskedChunk(baseColumn, light == null ? null : (maskLight ? base.light : light));
+        }
+        Column masked = ChunkMasker.mask(column, data, visibility, settings, version);
+        LightData maskedLight = light;
+        if (maskLight && light != null) {
+            maskedLight = LightMasker.mask(light, data, visibility, settings);
+        }
+        maskedColumns.increment();
+        return new MaskedChunk(masked, maskedLight);
+    }
+
+    @Override
+    public void onBlockChange(World world, int x, int y, int z) {
+        Map<Long, Base> worldBases = bases.get(world.getUID());
+        if (worldBases != null) {
+            worldBases.remove(WorldData.chunkKey(x >> 4, z >> 4));
+        }
+    }
+
+    @Override
+    public void onChunkUnload(World world, int chunkX, int chunkZ) {
+        Map<Long, Base> worldBases = bases.get(world.getUID());
+        if (worldBases != null) {
+            worldBases.remove(WorldData.chunkKey(chunkX, chunkZ));
+        }
+    }
+
+    @Override
+    public void onWorldUnload(World world) {
+        bases.remove(world.getUID());
+    }
+
+    public long baseBuilds() {
+        return baseBuilds.sum();
+    }
+
+    public long playerMasks() {
+        return maskedColumns.sum();
+    }
+
+    public long cachedBases() {
+        long total = 0;
+        for (Map<Long, Base> map : bases.values()) {
+            total += map.size();
+        }
+        return total;
+    }
+}
