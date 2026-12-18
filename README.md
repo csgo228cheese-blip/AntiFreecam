@@ -19,7 +19,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 
 * Paper 1.21.11 (or a compatible fork)
 * Java 21
-* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.0.0
+* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.1.0
 * PacketEvents 2.15.0 (installed as a server plugin)
 
 ## Build
@@ -28,7 +28,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 mvn clean package
 ```
 
-The plugin is written to `plugin/target/AntiFreecam-1.0.0.jar`.
+The plugin is written to `plugin/target/AntiFreecam-1.0.1.jar`.
 
 ```bash
 mvn test
@@ -36,7 +36,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.0.jar`, `AntiCore-1.0.2.jar` and `AntiFreecam-1.0.0.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.0.jar`, `AntiCore-1.1.0.jar` and `AntiFreecam-1.0.1.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
@@ -49,8 +49,12 @@ real parsed terrain and the player's current visibility snapshot; the layer:
 * keeps the top `surface-layers` blocks of every column real (landscape and minimap protection);
 * keeps every block reached by AntiCore's ray tracing real, including exposed cave walls, tunnel air and
   visible ores/chests;
-* fills everything below with the section's dominant natural material (`fill-material: AUTO`) or an
-  explicit material, so hidden walls look like the surrounding rock;
+* keeps the **3 blocks behind every visible surface** real too (`visibility.backfill-depth: 3` in
+  AntiCore). In a mine the client sees the shaft it can see plus that 3-block shell, never the cave
+  system behind it. This is also the digging safety buffer: breaking a visible wall reveals real
+  terrain, not the replacer material;
+* fills everything else below with the section's dominant natural material (`fill-material: AUTO`) or
+  an explicit material, so hidden walls look like the surrounding rock;
 * blanks the light arrays of fully hidden sections and strips block entities / block actions / break
   animations;
 * cancels particles, sounds and effects originating from hidden blocks;
@@ -60,8 +64,12 @@ The expensive masked form of a column is player-independent for most chunks at a
 AntiFreecam caches that base mask per chunk and only builds a per-player mask for chunks where the player
 actually has visible sections.
 
-Chunk resends after a visibility change are handled by AntiCore. AntiCore and AntiFreecam both run on
-Paper's global region scheduler; ray casting is asynchronous, packet masking runs on the Netty thread.
+Chunk resends after a visibility change are handled by AntiCore. A direct block edit (digging or
+placing) forces a resend of the touched chunk(s) even when fewer than `resend.min-changed-blocks`
+blocks changed, so digging does not leave stale replacer blocks in front of the player. The server
+remains authoritative for collision: removing a block client-side cannot make the player fall through
+terrain the server still has. AntiCore and AntiFreecam both run on Paper's global region scheduler; ray
+casting is asynchronous, packet masking runs on the Netty thread.
 
 ## Configuration
 
@@ -104,8 +112,9 @@ Visibility and resend statistics are available through `/anticore status`.
 * **Orebfuscator** — not recommended alongside this stack. Orebfuscator uses ProtocolLib, which intercepts
   outbound chunks before PacketEvents; AntiCore would cache Orebfuscator's decoy column as "real" terrain,
   corrupting surface and line-of-sight data. The earlier workaround moved Orebfuscator's random blocks out
-  of the world Y range. Use **AntiOre** instead; it shares AntiCore's visibility and does not fight over
-  the packet.
+  of the world Y range. Use **AntiOre** instead: it is GPLv3, shares AntiCore's per-player ray visibility,
+  uses PacketEvents only, and now includes Orebfuscator-style weighted random replacements and layer
+  obfuscation.
 * **AntiESP** — independent; it owns entities only. Both can run together.
 
 ## License
