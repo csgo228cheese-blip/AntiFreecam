@@ -15,6 +15,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 | [AntiESP](https://github.com/csgo228cheese-blip/AntiESP) | Entity visibility |
 | [AntiOre](https://github.com/csgo228cheese-blip/AntiOre) | Ore hiding |
 | [AntiBaritone](https://github.com/csgo228cheese-blip/AntiBaritone) | Baritone and pathfinding-automation detection (standalone; shares only PacketEvents) |
+| [AntiHide](https://github.com/csgo228cheese-blip/AntiHide) | Client mod and translation-filter detection (standalone; shares only PacketEvents) |
 
 ## Requirements
 
