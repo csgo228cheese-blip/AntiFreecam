@@ -57,7 +57,10 @@ real parsed terrain and the player's current visibility snapshot; the layer:
   liquids and visible ores/chests. Solid rock is never traversed, so caves, lakes and dripstone behind
   walls stay masked; the pass is computed by AntiCore's breadth-first voxel line-of-sight;
 * hides open caves/shafts by filling hidden **air** with the section's dominant solid natural material
-  (`fill-material: AUTO`) or an explicit material. Air above hidden liquids is filled as well;
+  (`fill-material: AUTO`) or an explicit material. Air above hidden liquids is filled as well. Hidden
+  liquid block updates (source and flowing levels) are filtered, so flowing lava/water cannot leak
+  through block-change packets; visible liquid updates still pass; open air below a natural floating
+  island stays real while the island interior is masked normally;
 * keeps hidden **solid rock/soil terrain** (stone, granite, diorite, andesite, deepslate, tuff,
   gravel, dirt, sand, ...) at its original block type, so mines do not turn into a uniform grey stone
   wall; hidden liquids (water, lava), pointed dripstone, ores, chests and other non-solid/non-terrain
@@ -75,9 +78,11 @@ The expensive masked form of a column is player-independent for most chunks at a
 AntiFreecam caches that base mask per chunk and only builds a per-player mask for chunks where the player
 actually has visible sections.
 
-Chunk resends after a visibility change are handled by AntiCore. A direct block edit (digging or
-placing) forces a resend of the touched chunk(s) even when fewer than `resend.min-changed-blocks`
-blocks changed, so digging does not leave stale replacer blocks in front of the player. The server
+Visibility changes are sent by AntiCore as incremental `MULTI_BLOCK_CHANGE` updates instead of full
+chunk columns, so revealing new terrain does not hitch the client or desync anticheat world caches.
+A direct block edit (digging or placing) forces a full chunk resend of the touched chunk(s) even when
+fewer than `resend.min-changed-blocks` blocks changed, so digging does not leave stale replacer blocks
+in front of the player. The server
 remains authoritative for collision: removing a block client-side cannot make the player fall through
 terrain the server still has. AntiCore and AntiFreecam both run on Paper's global region scheduler; ray
 casting is asynchronous, packet masking runs on the Netty thread.

@@ -32,7 +32,9 @@ public final class BlockPacketListener implements PacketListener {
     @Override
     public void onPacketSend(PacketSendEvent event) {
         PluginConfig config = plugin.config();
-        if (PacketGuard.SELF_SEND.get() || !config.enabled()) {
+        if (PacketGuard.SELF_SEND.get()
+                || dev.serverdev.vision.anticore.packet.PacketGuard.SELF_SEND.get()
+                || !config.enabled()) {
             return;
         }
         Player player = event.getPlayer();
@@ -64,11 +66,6 @@ public final class BlockPacketListener implements PacketListener {
 
     private void handleBlockChange(PacketSendEvent event, Player player) {
         WrapperPlayServerBlockChange wrapper = new WrapperPlayServerBlockChange(event);
-        if (plugin.core().isLiquidState(wrapper.getBlockId())) {
-            // Fluid level/flow updates must never be filtered: otherwise liquids
-            // break into stepped surfaces at the reveal boundary.
-            return;
-        }
         Vector3i pos = wrapper.getBlockPosition();
         if (hidden(player, pos.getX(), pos.getY(), pos.getZ())) {
             event.setCancelled(true);
@@ -83,8 +80,7 @@ public final class BlockPacketListener implements PacketListener {
         }
         List<WrapperPlayServerMultiBlockChange.EncodedBlock> kept = new ArrayList<>(blocks.length);
         for (WrapperPlayServerMultiBlockChange.EncodedBlock block : blocks) {
-            if (plugin.core().isLiquidState(block.getBlockId())
-                    || !hidden(player, block.getX(), block.getY(), block.getZ())) {
+            if (!hidden(player, block.getX(), block.getY(), block.getZ())) {
                 kept.add(block);
             }
         }
