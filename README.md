@@ -1,9 +1,8 @@
 # AntiFreecam
 
-Server-side terrain visibility for **Paper 1.21.11** with ray-traced line of sight. Players (including
-freecam / x-ray clients) only receive the landscape shell and the terrain they can legitimately see;
-hidden caves, ores, chests and tunnels below the surface are replaced with natural rock before the chunk
-reaches the client.
+Server-side terrain visibility for **Paper 1.21.0–26.4.0**. Players (including freecam / x-ray clients)
+only receive the landscape shell and the line-of-sight visible terrain around them; hidden caves, ores, chests
+and tunnels below the surface are replaced with natural rock before the chunk reaches the client.
 
 AntiFreecam is the terrain policy of the ServerDev stack. Terrain caching, ray tracing and chunk resends
 live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with the other modules:
@@ -13,16 +12,19 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 | [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) | Terrain cache, ray tracing, visibility snapshots, resend scheduler |
 | **AntiFreecam** (this plugin) | Which blocks below the surface band are hidden and with what fill |
 | [AntiESP](https://github.com/csgo228cheese-blip/AntiESP) | Entity visibility |
-| [AntiOre](https://github.com/csgo228cheese-blip/AntiOre) | Ore hiding |
+| [AntiXray](https://github.com/csgo228cheese-blip/AntiXray) | Ray-traced ore hiding |
 | [AntiBaritone](https://github.com/csgo228cheese-blip/AntiBaritone) | Baritone and pathfinding-automation detection (standalone; shares only PacketEvents) |
-| [AntiHide](https://github.com/csgo228cheese-blip/AntiHide) | Client mod and translation-filter detection (standalone; shares only PacketEvents) |
+| [AntiScope](https://github.com/csgo228cheese-blip/AntiScope) | Client mod detection, device ids and persistent player statistics (standalone; shares only PacketEvents) |
+| [AntiCheat](https://github.com/csgo228cheese-blip/AntiCheat) | Simulation anticheat with ServerDev detection extensions |
 
 ## Requirements
 
-* Paper 1.21.11 (or a compatible fork)
-* Java 21
-* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.1.0
-* PacketEvents 2.15.0 (installed as a server plugin)
+* Paper 1.21.0–26.4.0 (or a compatible fork)
+* Java 21 for 1.21.x, Java 25 for 26.x
+* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.4.0
+* PacketEvents 2.15.1 (installed as a server plugin)
+
+26.4.1 is not supported until PacketEvents 2.15.2 is released. 1.20.x is not supported.
 
 ## Build
 
@@ -30,7 +32,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 mvn clean package
 ```
 
-The plugin is written to `plugin/target/AntiFreecam-1.0.1.jar`.
+The plugin is written to `plugin/target/AntiFreecam-1.2.1.jar`.
 
 ```bash
 mvn test
@@ -38,7 +40,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.0.jar`, `AntiCore-1.1.0.jar` and `AntiFreecam-1.0.1.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.4.0.jar` and `AntiFreecam-1.2.1.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
@@ -48,17 +50,24 @@ AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-c
 AntiFreecam registers a `TerrainMaskLayer` with AntiCore. For every chunk column, AntiCore supplies the
 real parsed terrain and the player's current visibility snapshot; the layer:
 
-* keeps the top `surface-layers` blocks of every column real (landscape and minimap protection);
-* keeps every block reached by AntiCore's ray tracing real, including exposed cave walls, tunnel air and
-  visible ores/chests;
-* keeps the **3 blocks behind every visible surface** real too (`visibility.backfill-depth: 3` in
-  AntiCore). In a mine the client sees the shaft it can see plus that 3-block shell, never the cave
-  system behind it. This is also the digging safety buffer: breaking a visible wall reveals real
-  terrain, not the replacer material;
-* fills everything else below with the section's dominant natural material (`fill-material: AUTO`) or
-  an explicit material, so hidden walls look like the surrounding rock;
-* blanks the light arrays of fully hidden sections and strips block entities / block actions / break
-  animations;
+* keeps the top `surface-layers` blocks of every landscape column real (landscape and minimap
+  protection). The landscape surface is the highest solid block; sky-exposed water, leaves and logs
+  are skipped, so an ocean or a tree canopy never hides the ground under it;
+* keeps the line-of-sight visible volume from the eye real, including exposed cave walls, visible
+  liquids and visible ores/chests. Solid rock is never traversed, so caves, lakes and dripstone behind
+  walls stay masked; the pass is computed by AntiCore's breadth-first voxel line-of-sight;
+* hides open caves/shafts by filling hidden **air** with the section's dominant solid natural material
+  (`fill-material: AUTO`) or an explicit material. Air above hidden liquids is filled as well;
+* keeps hidden **solid rock/soil terrain** (stone, granite, diorite, andesite, deepslate, tuff,
+  gravel, dirt, sand, ...) at its original block type, so mines do not turn into a uniform grey stone
+  wall; hidden liquids (water, lava), pointed dripstone, ores, chests and other non-solid/non-terrain
+  blocks are replaced by fill;
+* the protected surface band overlays the incoming column, so AntiXray's decision for ores inside
+  the band is respected instead of being re-revealed by the shared base;
+* does not mask spectators: freecam/spectator clients see the same protected columns as survival
+  players;
+* strips block entities / block actions / break animations; light masking is off by default so
+  preserved terrain keeps its natural lighting;
 * cancels particles, sounds and effects originating from hidden blocks;
 * rejects digging/placing on hidden blocks beyond interaction reach.
 
@@ -75,9 +84,9 @@ casting is asynchronous, packet masking runs on the Netty thread.
 
 ## Configuration
 
-`config.yml` is created on first start. Ray tracing, look-ahead, worker threads and resend budgets are
-configured in **AntiCore's** `config.yml`, because AntiFreecam, AntiESP and AntiOre share one visibility
-computation.
+`config.yml` is created on first start. Sphere radius, ocean grid, look-ahead, worker threads and
+resend budgets are configured in **AntiCore's** `config.yml`, because AntiFreecam, AntiESP and AntiXray
+share one visibility computation.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -97,26 +106,40 @@ computation.
 | `worlds.<name>.fill-material` | `AUTO` | Per-world fill |
 | `debug` | `false` | Verbose logging |
 
+## Localization and per-world
+
+`language: en_EN|ru_RU` selects `messages.yml` or `messages_ru_RU.yml`;
+`player-locale: true` follows each player's `Player#locale()` (`ru` → Russian, any other
+locale → English); console/non-player senders use `language`.
+`update-check: true` performs one asynchronous GitHub release check on startup.
+
+`worlds.<worldName>` supports `enabled`, `surface-layers` and `fill-material`. World names
+are Bukkit names, matching Multiverse-Core (`/mv list`). The shared per-chunk base mask is
+built once and only visible blocks are restored per player, so a crowd in one chunk does
+not recompute the whole column per player.
+
 ## Commands
 
-| Command | Description |
-|---|---|
-| `/antifreecam status` | Active settings, cached base masks, base builds, per-player masks |
-| `/antifreecam reload` | Reload config/messages and re-send the player neighbourhood |
-| `/antifreecam debug` | Toggle debug logging |
-| `/antifreecam block` | Inspect the block you are looking at (surface, visibility, masked) |
+| Command | Permission | Description |
+|---|---|---|
+| `/antifreecam help` | `antifreecam.command.help` | command list |
+| `/antifreecam status` | `antifreecam.command.status` | settings, cached base masks, per-player masks |
+| `/antifreecam reload` | `antifreecam.command.reload` | reload config/messages and re-send the neighbourhood |
+| `/antifreecam block` | `antifreecam.command.block` | inspect the block you are looking at |
+| `/antifreecam debug` | `antifreecam.command.debug` | toggle debug logging |
 
-Permission: `antifreecam.admin`. Bypass: `antifreecam.bypass` (default `false`).
-Visibility and resend statistics are available through `/anticore status`.
+`antifreecam.admin` (default `op`) grants every `antifreecam.command.*` node as a
+child. `antifreecam.bypass` (default `false`) skips all terrain masking for that
+player. Alias: `/afc`. Visibility/resend statistics: `/anticore status`.
 
 ## Compatibility notes
 
 * **Orebfuscator** — not recommended alongside this stack. Orebfuscator uses ProtocolLib, which intercepts
   outbound chunks before PacketEvents; AntiCore would cache Orebfuscator's decoy column as "real" terrain,
   corrupting surface and line-of-sight data. The earlier workaround moved Orebfuscator's random blocks out
-  of the world Y range. Use **AntiOre** instead: it is GPLv3, shares AntiCore's per-player ray visibility,
-  uses PacketEvents only, and now includes Orebfuscator-style weighted random replacements and layer
-  obfuscation.
+  of the world Y range. Use **AntiXray** instead: it is GPLv3, shares AntiCore's per-player sphere
+  visibility, uses PacketEvents only, and includes Orebfuscator-style weighted random replacements and
+  layer obfuscation.
 * **AntiESP** — independent; it owns entities only. Both can run together.
 
 ## License
