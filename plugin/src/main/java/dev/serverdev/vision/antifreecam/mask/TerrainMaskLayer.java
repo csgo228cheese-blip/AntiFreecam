@@ -13,7 +13,7 @@ import dev.serverdev.vision.core.mask.MaskSettings;
 import dev.serverdev.vision.core.visibility.PlayerVisibility;
 import dev.serverdev.vision.core.world.ChunkData;
 import dev.serverdev.vision.core.world.WorldData;
-import org.bukkit.GameMode;
+
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TerrainMaskLayer implements ChunkMaskLayer {
     private static final class Base {
         volatile Column column;
+        volatile ChunkData sourceData;
         volatile LightData light;
         volatile int layers = -1;
         volatile int fill = Integer.MIN_VALUE;
@@ -38,17 +39,20 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
         Column get(TerrainMaskLayer owner, ChunkData data, Column original, LightData originalLight,
                    MaskSettings settings, boolean maskLight) {
             Column result = column;
-            if (result != null && layers == settings.surfaceLayers() && fill == settings.fillStateId()
+            if (result != null && sourceData == data
+                    && layers == settings.surfaceLayers() && fill == settings.fillStateId()
                     && hideLight == maskLight) {
                 return result;
             }
             synchronized (this) {
-                if (column == null || layers != settings.surfaceLayers() || fill != settings.fillStateId()
+                if (column == null || sourceData != data
+                        || layers != settings.surfaceLayers() || fill != settings.fillStateId()
                         || hideLight != maskLight) {
                     Column masked = ChunkMasker.mask(original, data, null, settings, owner.version);
                     LightData maskedLight = maskLight && originalLight != null
                             ? LightMasker.mask(originalLight, data, null, settings) : originalLight;
                     light = maskedLight;
+                    sourceData = data;
                     layers = settings.surfaceLayers();
                     fill = settings.fillStateId();
                     hideLight = maskLight;
@@ -104,29 +108,52 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
     public MaskedChunk mask(Player player, ChunkData data, Column column, LightData light,
                             PlayerVisibility visibility) {
         World world = player.getWorld();
-        if (!enabled(world) || player.getGameMode() == GameMode.SPECTATOR
-                || player.hasPermission("antifreecam.bypass")) {
+        if (!enabled(world) || player.hasPermission("antifreecam.bypass")) {
             return new MaskedChunk(column, light);
         }
         MaskSettings settings = settings(world);
         boolean maskLight = config.mask().hideLight();
-        if (visibility == null || !visibility.hasVisibilityInChunk(data.chunkX(), data.chunkZ())) {
-            Base base = bases.computeIfAbsent(world.getUID(), id -> new ConcurrentHashMap<>())
-                    .computeIfAbsent(WorldData.chunkKey(data.chunkX(), data.chunkZ()), key -> new Base());
-            Column baseColumn = base.get(this, data, column, light, settings, maskLight);
-            return new MaskedChunk(baseColumn, light == null ? null : (maskLight ? base.light : light));
+        Base base = bases.computeIfAbsent(world.getUID(), id -> new ConcurrentHashMap<>())
+                .computeIfAbsent(WorldData.chunkKey(data.chunkX(), data.chunkZ()), key -> new Base());
+        Column baseColumn = base.get(this, data, column, light, settings, maskLight);
+        // Spectators use the same line-of-sight volume as players: flying
+        // inside a wall still reveals nothing, and switching game mode no
+        // longer leaves a half-masked chunk set behind.
+        PlayerVisibility maskVisibility = visibility;
+        if (maskVisibility == null || !maskVisibility.hasVisibilityInChunk(data.chunkX(), data.chunkZ())) {
+            // Even without a reveal volume the protected surface band must come
+            // from the incoming column: AntiXray may have hidden ores there.
+            Column preserved = ChunkMasker.reveal(baseColumn, column, data, null, settings, version);
+            return new MaskedChunk(preserved, light == null ? null : (maskLight ? base.light : light));
         }
-        Column masked = ChunkMasker.mask(column, data, visibility, settings, version);
+        Column revealed = ChunkMasker.reveal(baseColumn, column, data, maskVisibility, settings, version);
         LightData maskedLight = light;
         if (maskLight && light != null) {
-            maskedLight = LightMasker.mask(light, data, visibility, settings);
+            maskedLight = LightMasker.mask(light, data, maskVisibility, settings);
         }
         maskedColumns.increment();
-        return new MaskedChunk(masked, maskedLight);
+        return new MaskedChunk(revealed, maskedLight);
     }
 
     @Override
     public void onBlockChange(World world, int x, int y, int z) {
+        removeBase(world, x, z);
+    }
+
+    @Override
+    public void onBlockChange(World world, int x, int y, int z, ChunkData.BlockUpdate update) {
+        int layers = surfaceLayers(world);
+        int minSurface = Math.min(update.oldSurfaceY(), update.newSurfaceY());
+        // Hidden blocks are replaced by the section fill material, so their
+        // state is irrelevant to the shared base. Only a surface move or a
+        // change inside the protected band can alter the base column.
+        if (update.oldSurfaceY() == update.newSurfaceY() && y < minSurface - layers) {
+            return;
+        }
+        removeBase(world, x, z);
+    }
+
+    private void removeBase(World world, int x, int z) {
         Map<Long, Base> worldBases = bases.get(world.getUID());
         if (worldBases != null) {
             worldBases.remove(WorldData.chunkKey(x >> 4, z >> 4));

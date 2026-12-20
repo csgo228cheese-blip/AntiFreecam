@@ -36,8 +36,7 @@ public final class BlockPacketListener implements PacketListener {
             return;
         }
         Player player = event.getPlayer();
-        if (player == null || player.getGameMode() == org.bukkit.GameMode.SPECTATOR
-                || !plugin.layer().enabled(player.getWorld())) {
+        if (player == null || !plugin.layer().enabled(player.getWorld())) {
             return;
         }
         if (player.hasPermission("antifreecam.bypass")) {
@@ -59,11 +58,17 @@ public final class BlockPacketListener implements PacketListener {
 
     private boolean hidden(Player player, int x, int y, int z) {
         World world = player.getWorld();
-        return plugin.core().isHidden(player, x, y, z, plugin.layer().surfaceLayers(world));
+        int layers = plugin.layer().surfaceLayers(world);
+        return plugin.core().isHidden(player, x, y, z, layers);
     }
 
     private void handleBlockChange(PacketSendEvent event, Player player) {
         WrapperPlayServerBlockChange wrapper = new WrapperPlayServerBlockChange(event);
+        if (plugin.core().isLiquidState(wrapper.getBlockId())) {
+            // Fluid level/flow updates must never be filtered: otherwise liquids
+            // break into stepped surfaces at the reveal boundary.
+            return;
+        }
         Vector3i pos = wrapper.getBlockPosition();
         if (hidden(player, pos.getX(), pos.getY(), pos.getZ())) {
             event.setCancelled(true);
@@ -78,7 +83,8 @@ public final class BlockPacketListener implements PacketListener {
         }
         List<WrapperPlayServerMultiBlockChange.EncodedBlock> kept = new ArrayList<>(blocks.length);
         for (WrapperPlayServerMultiBlockChange.EncodedBlock block : blocks) {
-            if (!hidden(player, block.getX(), block.getY(), block.getZ())) {
+            if (plugin.core().isLiquidState(block.getBlockId())
+                    || !hidden(player, block.getX(), block.getY(), block.getZ())) {
                 kept.add(block);
             }
         }

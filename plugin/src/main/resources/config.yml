@@ -2,6 +2,16 @@
 # config-version is managed by the plugin. Do not change it manually.
 config-version: 1
 
+# Messages locale: en_EN (default) or ru_RU. Uses messages.yml / messages_ru_RU.yml.
+language: en_EN
+
+# Use the player's Minecraft locale: ru -> Russian, anything else -> English.
+# When false, the configured language is used for everyone.
+player-locale: true
+
+# Check the GitHub releases endpoint for a newer plugin version on startup.
+update-check: true
+
 # Master switch. When false, no packet is modified.
 enabled: true
 
@@ -14,17 +24,26 @@ default-enabled: true
 surface-layers: 5
 
 # Fill material used for hidden blocks: AUTO or a Bukkit material name.
-# AUTO picks the dominant natural material of the section, which keeps the
-# hidden wall visually consistent with the surrounding rock.
+# AUTO picks the dominant full solid natural block of the section (stone,
+# deepslate, dirt, ...), never a liquid or a non-full block such as pointed
+# dripstone, so a hidden section never turns into a liquid pool or a spike cube.
 fill-material: AUTO
 
-# Ray tracing (reveal radius, ray count, async workers, look-ahead) lives in
-# AntiCore's config.yml, because AntiFreecam, AntiESP and AntiOre share one
-# visibility computation. AntiFreecam only decides the terrain policy.
+# Hidden solid rock/soil keeps its original type so mines are not a uniform
+# stone wall. Hidden liquids, pointed dripstone and other non-solid blocks are
+# replaced by the fill material; air above hidden liquids is filled as well.
+# Visible liquids stay real through AntiCore's line-of-sight volume.
+
+# The revealed sphere (reveal radius, ocean grid, async workers, look-ahead)
+# lives in AntiCore's config.yml, because AntiFreecam, AntiESP and AntiXray
+# share one terrain cache. AntiFreecam only decides the terrain policy:
+# water, leaves and logs are never treated as landscape; the landscape surface
+# is the highest solid block and the top surface-layers stay real.
 
 masking:
-  # Blank light arrays of fully hidden sections so light gradients cannot leak caves.
-  hide-light: true
+  # Hidden solid terrain is preserved (with its original lighting), so blanking
+  # light arrays is off by default to keep mines naturally lit.
+  hide-light: false
   # Cancel block entity / block action / break animation packets for hidden blocks.
   filter-block-entities: true
   filter-block-actions: true

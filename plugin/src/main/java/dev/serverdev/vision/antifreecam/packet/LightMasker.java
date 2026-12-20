@@ -41,6 +41,12 @@ public final class LightMasker {
             if (visibility != null && visibility.mask(PlayerVisibility.sectionKey(data.chunkX(), data.chunkZ(), sectionY)) != null) {
                 continue;
             }
+            // Hidden air stays air (caves/shafts keep their shape), so keep the
+            // original light of sections that contain any air.
+            dev.serverdev.vision.core.world.SectionData section = data.section(i);
+            if (section != null && section.hasAir()) {
+                continue;
+            }
             int lightIndex = sectionY - minSectionY + 1;
             if (sky != null && lightIndex >= 0 && lightIndex < sky.length && sky[lightIndex] != null) {
                 sky[lightIndex] = new byte[sky[lightIndex].length];

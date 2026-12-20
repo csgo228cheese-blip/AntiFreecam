@@ -20,8 +20,29 @@ dependencies:
       join-classpath: true
 permissions:
   antifreecam.admin:
-    description: Allows reloading, inspecting and tuning AntiFreecam.
+    description: Full AntiFreecam administration (all command nodes).
     default: op
+    children:
+      antifreecam.command.help: true
+      antifreecam.command.status: true
+      antifreecam.command.reload: true
+      antifreecam.command.block: true
+      antifreecam.command.debug: true
   antifreecam.bypass:
     description: Skips all terrain masking for this player.
     default: false
+  antifreecam.command.help:
+    description: Show the AntiFreecam command list.
+    default: op
+  antifreecam.command.status:
+    description: Show AntiFreecam status and cache counters.
+    default: op
+  antifreecam.command.reload:
+    description: Reload AntiFreecam config and messages.
+    default: op
+  antifreecam.command.block:
+    description: Inspect the block the player is looking at.
+    default: op
+  antifreecam.command.debug:
+    description: Toggle AntiFreecam debug logging.
+    default: op

@@ -33,8 +33,7 @@ public final class InteractionGuard implements PacketListener {
             return;
         }
         Player player = event.getPlayer();
-        if (player == null || player.getGameMode() == org.bukkit.GameMode.SPECTATOR
-                || !plugin.layer().enabled(player.getWorld())) {
+        if (player == null || !plugin.layer().enabled(player.getWorld())) {
             return;
         }
         if (player.hasPermission("antifreecam.bypass")) {

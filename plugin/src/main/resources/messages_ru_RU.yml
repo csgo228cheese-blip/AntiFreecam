@@ -1,0 +1,24 @@
+prefix: "<gray>[<aqua>AntiFreecam</aqua>]</gray> "
+command:
+  no-permission: "<red>У вас нет прав на эту команду.</red>"
+  player-only: "<red>Эта подкоманда только для игрока.</red>"
+  unknown: "<red>Неизвестная подкоманда. Используйте <white>/antifreecam help</white>.</red>"
+  help:
+    - "<gray>Команды AntiFreecam:</gray>"
+    - "<white>/antifreecam reload</white> <dark_gray>-</dark_gray> перезагрузить конфиг и сообщения"
+    - "<white>/antifreecam status</white> <dark_gray>-</dark_gray> настройки, кэш и счётчики"
+    - "<white>/antifreecam debug</white> <dark_gray>-</dark_gray> переключить отладочный лог"
+    - "<white>/antifreecam block</white> <dark_gray>-</dark_gray> проверить блок, на который вы смотрите"
+  reloaded: "<green>Конфигурация и сообщения перезагружены за <white><time> мс</white>.</green>"
+  status:
+    header: "<gray>Статус AntiFreecam</gray>"
+    line: "<gray><key>:</gray> <white><value></white>"
+    hint: "<gray>Статистика сферы видимости: <white>/anticore status</white></gray>"
+  debug-on: "<green>Отладочный лог включён.</green>"
+  debug-off: "<gray>Отладочный лог выключен.</gray>"
+  block:
+    header: "<gray>Проверка блока</gray>"
+    position: "<gray>Позиция:</gray> <white><x>, <y>, <z></white>"
+    surface: "<gray>Верх колонки:</gray> <white><surface></white>"
+    state: "<gray>Видим вам:</gray> <white><visible></white>"
+    hidden: "<gray>Скрыт:</gray> <white><hidden></white>"

@@ -57,6 +57,7 @@ public final class AntiFreecamPlugin extends JavaPlugin {
             return;
         }
         startRuntime();
+        dev.serverdev.vision.anticore.diag.UpdateChecker.check(this, "csgo228cheese-blip/AntiFreecam");
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("antifreecam", List.of("afc"), new AntiFreecamCommand(this)));
     }

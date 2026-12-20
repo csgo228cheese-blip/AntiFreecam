@@ -10,7 +10,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPa
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSoundEffect;
 import dev.serverdev.vision.antifreecam.AntiFreecamPlugin;
 import dev.serverdev.vision.antifreecam.config.PluginConfig;
-import org.bukkit.GameMode;
+
 import org.bukkit.entity.Player;
 
 /**
@@ -44,8 +44,7 @@ public final class EffectPacketListener implements PacketListener {
             return;
         }
         Player player = event.getPlayer();
-        if (player == null || player.getGameMode() == GameMode.SPECTATOR
-                || !plugin.layer().enabled(player.getWorld())
+        if (player == null || !plugin.layer().enabled(player.getWorld())
                 || player.hasPermission("antifreecam.bypass")) {
             return;
         }
