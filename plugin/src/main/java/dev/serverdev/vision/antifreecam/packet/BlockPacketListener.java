@@ -24,9 +24,11 @@ import java.util.List;
  */
 public final class BlockPacketListener implements PacketListener {
     private final AntiFreecamPlugin plugin;
+    private final RecentBlockEdits recentEdits;
 
-    public BlockPacketListener(AntiFreecamPlugin plugin) {
+    public BlockPacketListener(AntiFreecamPlugin plugin, RecentBlockEdits recentEdits) {
         this.plugin = plugin;
+        this.recentEdits = recentEdits;
     }
 
     @Override
@@ -67,7 +69,8 @@ public final class BlockPacketListener implements PacketListener {
     private void handleBlockChange(PacketSendEvent event, Player player) {
         WrapperPlayServerBlockChange wrapper = new WrapperPlayServerBlockChange(event);
         Vector3i pos = wrapper.getBlockPosition();
-        if (hidden(player, pos.getX(), pos.getY(), pos.getZ())) {
+        if (hidden(player, pos.getX(), pos.getY(), pos.getZ())
+                && !recentEdits.editorOf(player, pos.getX(), pos.getY(), pos.getZ())) {
             event.setCancelled(true);
         }
     }
@@ -80,7 +83,8 @@ public final class BlockPacketListener implements PacketListener {
         }
         List<WrapperPlayServerMultiBlockChange.EncodedBlock> kept = new ArrayList<>(blocks.length);
         for (WrapperPlayServerMultiBlockChange.EncodedBlock block : blocks) {
-            if (!hidden(player, block.getX(), block.getY(), block.getZ())) {
+            if (!hidden(player, block.getX(), block.getY(), block.getZ())
+                    || recentEdits.editorOf(player, block.getX(), block.getY(), block.getZ())) {
                 kept.add(block);
             }
         }

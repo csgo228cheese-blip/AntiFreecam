@@ -15,6 +15,7 @@ import dev.serverdev.vision.antifreecam.mask.TerrainMaskLayer;
 import dev.serverdev.vision.antifreecam.packet.BlockPacketListener;
 import dev.serverdev.vision.antifreecam.packet.EffectPacketListener;
 import dev.serverdev.vision.antifreecam.packet.InteractionGuard;
+import dev.serverdev.vision.antifreecam.packet.RecentBlockEdits;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -36,6 +37,7 @@ public final class AntiFreecamPlugin extends JavaPlugin {
     private BlockPacketListener blockListener;
     private EffectPacketListener effectListener;
     private InteractionGuard interactionGuard;
+    private RecentBlockEdits recentEdits;
     private final List<PacketListenerCommon> packetListeners = new ArrayList<>();
     private volatile boolean debug;
 
@@ -75,12 +77,14 @@ public final class AntiFreecamPlugin extends JavaPlugin {
         BlockStateResolver fillResolver = new BlockStateResolver(version, getLogger());
         layer = new TerrainMaskLayer(config, version, fillResolver);
         core.registerLayer(this, layer);
+        recentEdits = new RecentBlockEdits();
+        getServer().getPluginManager().registerEvents(recentEdits, this);
         registerPacketListeners();
         getLogger().info("AntiFreecam enabled (surface-layers=" + config.surfaceLayers() + ")");
     }
 
     private void registerPacketListeners() {
-        blockListener = new BlockPacketListener(this);
+        blockListener = new BlockPacketListener(this, recentEdits);
         effectListener = new EffectPacketListener(this);
         interactionGuard = new InteractionGuard(this);
         registerPacketListener(blockListener, PacketListenerPriority.HIGHEST);
@@ -101,6 +105,10 @@ public final class AntiFreecamPlugin extends JavaPlugin {
 
     private void stopRuntime() {
         unregisterPacketListeners();
+        if (recentEdits != null) {
+            HandlerList.unregisterAll(recentEdits);
+            recentEdits = null;
+        }
         if (core != null && layer != null) {
             core.unregisterLayers(this);
         }
