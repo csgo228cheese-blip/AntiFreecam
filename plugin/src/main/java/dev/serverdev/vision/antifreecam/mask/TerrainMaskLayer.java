@@ -35,17 +35,19 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
         volatile int layers = -1;
         volatile int fill = Integer.MIN_VALUE;
         volatile boolean hideLight;
+        volatile long sourceVersion = -1L;
 
         Column get(TerrainMaskLayer owner, ChunkData data, Column original, LightData originalLight,
                    MaskSettings settings, boolean maskLight) {
             Column result = column;
-            if (result != null && sourceData == data
+            long version = data.version();
+            if (result != null && sourceData == data && sourceVersion == version
                     && layers == settings.surfaceLayers() && fill == settings.fillStateId()
                     && hideLight == maskLight) {
                 return result;
             }
             synchronized (this) {
-                if (column == null || sourceData != data
+                if (column == null || sourceData != data || sourceVersion != version
                         || layers != settings.surfaceLayers() || fill != settings.fillStateId()
                         || hideLight != maskLight) {
                     Column masked = ChunkMasker.mask(original, data, null, settings, owner.version);
@@ -56,6 +58,7 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
                     layers = settings.surfaceLayers();
                     fill = settings.fillStateId();
                     hideLight = maskLight;
+                    sourceVersion = version;
                     column = masked;
                     owner.baseBuilds.increment();
                 }

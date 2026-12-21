@@ -32,7 +32,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 mvn clean package
 ```
 
-The plugin is written to `plugin/target/AntiFreecam-1.2.6.jar`.
+The plugin is written to `plugin/target/AntiFreecam-1.2.7.jar`.
 
 ```bash
 mvn test
@@ -40,7 +40,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.5.0.jar` and `AntiFreecam-1.2.6.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.5.0.jar` and `AntiFreecam-1.2.7.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
@@ -60,7 +60,8 @@ real parsed terrain and the player's current visibility snapshot; the layer:
   (`fill-material: AUTO`) or an explicit material. Air above hidden liquids is filled as well. Hidden
   liquid block updates (source and flowing levels) are filtered, so flowing lava/water cannot leak
   through block-change packets; visible liquid updates still pass; open air below a natural floating
-  island stays real while the island interior is masked normally;
+  island (including an island above normal ground) stays real while the island interior is masked
+  normally, and cave roofs connected to ground across a chunk border stay masked;
 * keeps hidden **solid rock/soil terrain** (stone, granite, diorite, andesite, deepslate, tuff,
   gravel, dirt, sand, ...) at its original block type, so mines do not turn into a uniform grey stone
   wall; hidden liquids (water, lava), pointed dripstone, ores, chests and other non-solid/non-terrain

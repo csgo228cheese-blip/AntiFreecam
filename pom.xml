@@ -6,7 +6,7 @@
 
     <groupId>dev.serverdev.vision</groupId>
     <artifactId>vision-parent</artifactId>
-    <version>1.2.6</version>
+    <version>1.2.7</version>
     <packaging>pom</packaging>
     <name>ServerDev Vision Suite</name>
 
