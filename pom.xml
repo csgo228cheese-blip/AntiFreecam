@@ -6,7 +6,7 @@
 
     <groupId>dev.serverdev.vision</groupId>
     <artifactId>vision-parent</artifactId>
-    <version>1.2.5</version>
+    <version>1.2.6</version>
     <packaging>pom</packaging>
     <name>ServerDev Vision Suite</name>
 
@@ -58,7 +58,7 @@
             <dependency>
                 <groupId>com.github.csgo228cheese-blip</groupId>
                 <artifactId>anticore</artifactId>
-                <version>1.4.4</version>
+                <version>1.5.0</version>
                 <scope>provided</scope>
             </dependency>
             <dependency>

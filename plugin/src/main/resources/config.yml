@@ -34,9 +34,10 @@ fill-material: AUTO
 # replaced by the fill material; air above hidden liquids is filled as well.
 # Visible liquids stay real through AntiCore's line-of-sight volume.
 
-# The revealed sphere (reveal radius, ocean grid, async workers, look-ahead)
-# lives in AntiCore's config.yml, because AntiFreecam, AntiESP and AntiXray
-# share one terrain cache. AntiFreecam only decides the terrain policy:
+# The revealed sphere (reveal radius, ocean grid, async workers, look-ahead
+# and the corner Prediction module) lives in AntiCore's config.yml, because
+# AntiFreecam, AntiESP and AntiXray share one terrain cache. AntiFreecam only
+# decides the terrain policy:
 # water, leaves and logs are never treated as landscape; the landscape surface
 # is the highest solid block and the top surface-layers stay real.
 
