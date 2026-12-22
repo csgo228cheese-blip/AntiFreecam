@@ -21,7 +21,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 
 * Paper 1.21.0–26.4.0 (or a compatible fork)
 * Java 21 for 1.21.x, Java 25 for 26.x
-* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.8.0
+* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.9.0
 * PacketEvents 2.15.1 (installed as a server plugin)
 
 26.4.1 is not supported until PacketEvents 2.15.2 is released. 1.20.x is not supported.
@@ -32,7 +32,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 mvn clean package
 ```
 
-The plugin is written to `plugin/target/AntiFreecam-1.2.8.jar`.
+The plugin is written to `plugin/target/AntiFreecam-1.2.9.jar`.
 
 ```bash
 mvn test
@@ -40,7 +40,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.5.0.jar` and `AntiFreecam-1.2.8.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.9.0.jar` and `AntiFreecam-1.2.9.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
@@ -92,7 +92,7 @@ casting is asynchronous, packet masking runs on the Netty thread.
 
 `config.yml` is created on first start. Sphere radius, ocean grid, look-ahead, worker threads and
 resend budgets are configured in **AntiCore's** `config.yml`, because AntiFreecam, AntiESP and AntiXray
-share one visibility computation.
+share one visibility computation. Block transparency overrides (`landscape.transparent-blocks`, `landscape.opaque-blocks`) and player-build transparency (`landscape.player-builds-transparent`, default `false`) are configured in AntiCore's `config.yml`; changing them requires `/anticore reload`.
 
 | Key | Default | Meaning |
 |---|---|---|
