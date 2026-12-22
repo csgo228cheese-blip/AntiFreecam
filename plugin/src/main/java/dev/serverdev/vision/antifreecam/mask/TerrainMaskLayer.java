@@ -36,20 +36,21 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
         volatile int fill = Integer.MIN_VALUE;
         volatile boolean hideLight;
         volatile long sourceVersion = -1L;
+        volatile StructureIndex.Volumes volumes;
 
         Column get(TerrainMaskLayer owner, ChunkData data, Column original, LightData originalLight,
-                   MaskSettings settings, boolean maskLight) {
+                   MaskSettings settings, boolean maskLight, StructureIndex.Volumes currentVolumes) {
             Column result = column;
             long version = data.version();
             if (result != null && sourceData == data && sourceVersion == version
                     && layers == settings.surfaceLayers() && fill == settings.fillStateId()
-                    && hideLight == maskLight) {
+                    && hideLight == maskLight && volumes == currentVolumes) {
                 return result;
             }
             synchronized (this) {
                 if (column == null || sourceData != data || sourceVersion != version
                         || layers != settings.surfaceLayers() || fill != settings.fillStateId()
-                        || hideLight != maskLight) {
+                        || hideLight != maskLight || volumes != currentVolumes) {
                     Column masked = ChunkMasker.mask(original, data, null, settings, owner.version);
                     LightData maskedLight = maskLight && originalLight != null
                             ? LightMasker.mask(originalLight, data, null, settings) : originalLight;
@@ -58,6 +59,7 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
                     layers = settings.surfaceLayers();
                     fill = settings.fillStateId();
                     hideLight = maskLight;
+                    volumes = currentVolumes;
                     sourceVersion = version;
                     column = masked;
                     owner.baseBuilds.increment();
@@ -69,15 +71,18 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
 
     private final ClientVersion version;
     private final BlockStateResolver fillResolver;
+    private final StructureIndex structures;
     private volatile PluginConfig config;
     private final Map<UUID, Map<Long, Base>> bases = new ConcurrentHashMap<>();
     private final java.util.concurrent.atomic.LongAdder baseBuilds = new java.util.concurrent.atomic.LongAdder();
     private final java.util.concurrent.atomic.LongAdder maskedColumns = new java.util.concurrent.atomic.LongAdder();
 
-    public TerrainMaskLayer(PluginConfig config, ClientVersion version, BlockStateResolver fillResolver) {
+    public TerrainMaskLayer(PluginConfig config, ClientVersion version, BlockStateResolver fillResolver,
+                            StructureIndex structures) {
         this.config = config;
         this.version = version;
         this.fillResolver = fillResolver;
+        this.structures = structures;
     }
 
     public void reload(PluginConfig newConfig) {
@@ -114,11 +119,18 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
         if (!enabled(world) || player.hasPermission("antifreecam.bypass")) {
             return new MaskedChunk(column, light);
         }
+        StructureIndex.Volumes volumes = structures == null ? null
+                : structures.volumes(world, data.chunkX(), data.chunkZ());
         MaskSettings settings = settings(world);
-        boolean maskLight = config.mask().hideLight();
+        if (volumes != null && !volumes.isEmpty()) {
+            settings = settings.withExempt(volumes);
+        } else {
+            volumes = null;
+        }
+        boolean maskLight = config.mask().hideLight() && volumes == null;
         Base base = bases.computeIfAbsent(world.getUID(), id -> new ConcurrentHashMap<>())
                 .computeIfAbsent(WorldData.chunkKey(data.chunkX(), data.chunkZ()), key -> new Base());
-        Column baseColumn = base.get(this, data, column, light, settings, maskLight);
+        Column baseColumn = base.get(this, data, column, light, settings, maskLight, volumes);
         // Spectators use the same line-of-sight volume as players: flying
         // inside a wall still reveals nothing, and switching game mode no
         // longer leaves a half-masked chunk set behind.
@@ -160,6 +172,14 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
         Map<Long, Base> worldBases = bases.get(world.getUID());
         if (worldBases != null) {
             worldBases.remove(WorldData.chunkKey(x >> 4, z >> 4));
+        }
+    }
+
+    /** Drops a cached masked base, for example after the structure index changed. */
+    public void invalidateChunk(World world, int chunkX, int chunkZ) {
+        Map<Long, Base> worldBases = bases.get(world.getUID());
+        if (worldBases != null) {
+            worldBases.remove(WorldData.chunkKey(chunkX, chunkZ));
         }
     }
 

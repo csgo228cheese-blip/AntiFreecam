@@ -76,6 +76,9 @@ public final class EffectPacketListener implements PacketListener {
     }
 
     private boolean hidden(Player player, int x, int y, int z) {
+        if (plugin.structures() != null && plugin.structures().isExempt(player.getWorld(), x, y, z)) {
+            return false;
+        }
         return plugin.core().isHidden(player, x, y, z, plugin.layer().surfaceLayers(player.getWorld()));
     }
 }

@@ -10,9 +10,12 @@ public record PluginConfig(
         String fillMaterial,
         MaskOptions mask,
         InteractionOptions interaction,
+        StructureOptions structures,
         Map<String, WorldOptions> worlds,
         boolean debug
 ) {
+    public record StructureOptions(boolean exemptEnabled, java.util.Set<String> exempt) {
+    }
     public record WorldOptions(boolean enabled, int surfaceLayers, String fillMaterial) {
     }
 

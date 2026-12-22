@@ -6,10 +6,42 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Logger;
 
 public final class ConfigLoader {
+    /** Surface structures shown to clients in full by default. */
+    private static final List<String> DEFAULT_EXEMPT_STRUCTURES = List.of(
+            "minecraft:mansion",
+            "minecraft:pillager_outpost",
+            "minecraft:village_plains",
+            "minecraft:village_desert",
+            "minecraft:village_savanna",
+            "minecraft:village_snowy",
+            "minecraft:village_taiga",
+            "minecraft:desert_pyramid",
+            "minecraft:jungle_pyramid",
+            "minecraft:swamp_hut",
+            "minecraft:igloo",
+            "minecraft:shipwreck",
+            "minecraft:shipwreck_beached",
+            "minecraft:ocean_ruin_cold",
+            "minecraft:ocean_ruin_warm",
+            "minecraft:monument",
+            "minecraft:ruined_portal",
+            "minecraft:ruined_portal_desert",
+            "minecraft:ruined_portal_jungle",
+            "minecraft:ruined_portal_mountain",
+            "minecraft:ruined_portal_swamp",
+            "minecraft:ruined_portal_ocean",
+            "minecraft:trail_ruins",
+            "minecraft:end_city"
+    );
+
     private ConfigLoader() {
     }
 
@@ -40,6 +72,24 @@ public final class ConfigLoader {
                 clamp(yaml.getDouble("interaction.reach", 6.0), 3.0, 8.0, logger, "interaction.reach")
         );
 
+        boolean exemptStructures = yaml.getBoolean("structures.exempt-enabled", true);
+        List<String> configuredStructures = yaml.contains("structures.exempt")
+                ? yaml.getStringList("structures.exempt") : DEFAULT_EXEMPT_STRUCTURES;
+        Set<String> exemptKeys = new LinkedHashSet<>();
+        for (String raw : configuredStructures) {
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            String key = raw.trim().toLowerCase(Locale.ROOT);
+            if (key.equals("*") || key.contains(":")) {
+                exemptKeys.add(key);
+            } else {
+                exemptKeys.add("minecraft:" + key);
+            }
+        }
+        PluginConfig.StructureOptions structures = new PluginConfig.StructureOptions(
+                exemptStructures, Set.copyOf(exemptKeys));
+
         Map<String, PluginConfig.WorldOptions> worlds = new HashMap<>();
         ConfigurationSection worldSection = yaml.getConfigurationSection("worlds");
         if (worldSection != null) {
@@ -65,6 +115,7 @@ public final class ConfigLoader {
                 fillMaterial,
                 mask,
                 interaction,
+                structures,
                 Map.copyOf(worlds),
                 yaml.getBoolean("debug", false)
         );

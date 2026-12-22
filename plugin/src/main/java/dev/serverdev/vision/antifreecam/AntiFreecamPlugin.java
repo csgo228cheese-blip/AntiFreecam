@@ -11,6 +11,8 @@ import dev.serverdev.vision.antifreecam.config.BlockStateResolver;
 import dev.serverdev.vision.antifreecam.config.ConfigLoader;
 import dev.serverdev.vision.antifreecam.config.Messages;
 import dev.serverdev.vision.antifreecam.config.PluginConfig;
+import dev.serverdev.vision.antifreecam.listener.StructureExemptListener;
+import dev.serverdev.vision.antifreecam.mask.StructureIndex;
 import dev.serverdev.vision.antifreecam.mask.TerrainMaskLayer;
 import dev.serverdev.vision.antifreecam.packet.BlockPacketListener;
 import dev.serverdev.vision.antifreecam.packet.EffectPacketListener;
@@ -33,6 +35,8 @@ public final class AntiFreecamPlugin extends JavaPlugin {
     private PluginConfig config;
     private Messages messages;
     private AntiCoreApi core;
+    private StructureIndex structures;
+    private StructureExemptListener structureListener;
     private TerrainMaskLayer layer;
     private BlockPacketListener blockListener;
     private EffectPacketListener effectListener;
@@ -75,10 +79,17 @@ public final class AntiFreecamPlugin extends JavaPlugin {
         debug = config.debug();
         ClientVersion version = PacketEvents.getAPI().getServerManager().getVersion().toClientVersion();
         BlockStateResolver fillResolver = new BlockStateResolver(version, getLogger());
-        layer = new TerrainMaskLayer(config, version, fillResolver);
+        structures = new StructureIndex(getLogger());
+        structures.configure(config);
+        layer = new TerrainMaskLayer(config, version, fillResolver, structures);
         core.registerLayer(this, layer);
         recentEdits = new RecentBlockEdits();
         getServer().getPluginManager().registerEvents(recentEdits, this);
+        structureListener = new StructureExemptListener(this);
+        getServer().getPluginManager().registerEvents(structureListener, this);
+        for (World world : getServer().getWorlds()) {
+            structures.rescan(world);
+        }
         registerPacketListeners();
         getLogger().info("AntiFreecam enabled (surface-layers=" + config.surfaceLayers() + ")");
     }
@@ -109,6 +120,13 @@ public final class AntiFreecamPlugin extends JavaPlugin {
             HandlerList.unregisterAll(recentEdits);
             recentEdits = null;
         }
+        if (structureListener != null) {
+            HandlerList.unregisterAll(structureListener);
+            structureListener = null;
+        }
+        if (structures != null) {
+            structures.clear();
+        }
         if (core != null && layer != null) {
             core.unregisterLayers(this);
         }
@@ -123,6 +141,12 @@ public final class AntiFreecamPlugin extends JavaPlugin {
         config = ConfigLoader.load(this, getLogger());
         messages = Messages.load(this);
         debug = config.debug();
+        if (structures != null) {
+            structures.configure(config);
+            for (World world : getServer().getWorlds()) {
+                structures.rescan(world);
+            }
+        }
         layer.reload(config);
         registerPacketListeners();
         for (Player player : getServer().getOnlinePlayers()) {
@@ -166,6 +190,10 @@ public final class AntiFreecamPlugin extends JavaPlugin {
 
     public TerrainMaskLayer layer() {
         return layer;
+    }
+
+    public StructureIndex structures() {
+        return structures;
     }
 
     public boolean debug() {

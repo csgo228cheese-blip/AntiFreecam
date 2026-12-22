@@ -62,6 +62,9 @@ public final class BlockPacketListener implements PacketListener {
 
     private boolean hidden(Player player, int x, int y, int z) {
         World world = player.getWorld();
+        if (plugin.structures() != null && plugin.structures().isExempt(world, x, y, z)) {
+            return false;
+        }
         int layers = plugin.layer().surfaceLayers(world);
         return plugin.core().isHidden(player, x, y, z, layers);
     }

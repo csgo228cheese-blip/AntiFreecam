@@ -60,6 +60,10 @@ public final class InteractionGuard implements PacketListener {
         } else {
             return;
         }
+        if (plugin.structures() != null
+                && plugin.structures().isExempt(player.getWorld(), pos.getX(), pos.getY(), pos.getZ())) {
+            return;
+        }
         int surfaceLayers = plugin.layer().surfaceLayers(player.getWorld());
         if (!plugin.core().isHidden(player, pos.getX(), pos.getY(), pos.getZ(), surfaceLayers)) {
             return;

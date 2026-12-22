@@ -21,7 +21,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 
 * Paper 1.21.0–26.4.0 (or a compatible fork)
 * Java 21 for 1.21.x, Java 25 for 26.x
-* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.5.0
+* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.8.0
 * PacketEvents 2.15.1 (installed as a server plugin)
 
 26.4.1 is not supported until PacketEvents 2.15.2 is released. 1.20.x is not supported.
@@ -32,7 +32,7 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 mvn clean package
 ```
 
-The plugin is written to `plugin/target/AntiFreecam-1.2.7.jar`.
+The plugin is written to `plugin/target/AntiFreecam-1.2.8.jar`.
 
 ```bash
 mvn test
@@ -40,7 +40,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.5.0.jar` and `AntiFreecam-1.2.7.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.5.0.jar` and `AntiFreecam-1.2.8.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
@@ -100,6 +100,8 @@ share one visibility computation.
 | `default-enabled` | `true` | Default for worlds not listed under `worlds` |
 | `surface-layers` | `5` | Top N blocks of each column stay real |
 | `fill-material` | `AUTO` | Hidden-block material (`AUTO` = dominant natural material) |
+| `structures.exempt-enabled` | `true` | Keep configured generated structures completely real |
+| `structures.exempt` | surface structures | Structure keys (`minecraft:mansion`, `minecraft:pillager_outpost`, ... or `*`) whose bounding boxes are never masked |
 | `masking.hide-light` | `true` | Blank light of fully hidden sections |
 | `masking.filter-block-entities` | `true` | Hide block entity data / break animations |
 | `masking.filter-block-actions` | `true` | Hide block actions (chest opening, etc.) |
@@ -111,6 +113,14 @@ share one visibility computation.
 | `worlds.<name>.surface-layers` | `5` | Per-world surface band |
 | `worlds.<name>.fill-material` | `AUTO` | Per-world fill |
 | `debug` | `false` | Verbose logging |
+
+Generated structures listed under `structures.exempt` (woodland mansions, pillager outposts,
+villages, temples, huts, shipwrecks, ocean ruins, ruined portals, monuments, trail ruins, end
+cities by default) are indexed from `Chunk#getStructures()` on the server thread. Their bounding
+boxes are passed to the core masker, so interiors, air, chests and blocks stay exactly as the
+server sent them; underground dungeons (mineshafts, strongholds, ancient cities, trial chambers)
+remain hidden. Use `exempt-enabled: false` to mask everything, or `exempt: ["*"]` to exempt every
+structure. `/antifreecam reload` rebuilds the index for loaded chunks.
 
 ## Localization and per-world
 
