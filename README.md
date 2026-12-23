@@ -1,6 +1,12 @@
 # AntiFreecam
 
-Server-side terrain visibility for **Paper 1.21.0–26.4.0**. Players (including freecam / x-ray clients)
+> [!WARNING]
+> **We strongly do not recommend using AntiFreecam in the Nether or The End.**
+> Terrain masking breaks in those dimensions. Keep AntiFreecam restricted to the Overworld
+> until Nether/End support is fixed in a future release. If you still enable it there, you
+> do so at your own risk.
+
+Server-side terrain visibility for **Paper 1.21.0-26.4.0**. Players (including freecam / x-ray clients)
 only receive the landscape shell and the line-of-sight visible terrain around them; hidden caves, ores, chests
 and tunnels below the surface are replaced with natural rock before the chunk reaches the client.
 
