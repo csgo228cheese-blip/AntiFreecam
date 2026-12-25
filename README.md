@@ -27,18 +27,20 @@ live in [AntiCore](https://github.com/csgo228cheese-blip/AntiCore), shared with 
 
 * Paper 1.21.0–26.4.0 (or a compatible fork)
 * Java 21 for 1.21.x, Java 25 for 26.x
-* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.9.0
+* [AntiCore](https://github.com/csgo228cheese-blip/AntiCore) 1.9.2
 * PacketEvents 2.15.1 (installed as a server plugin)
 
 26.4.1 is not supported until PacketEvents 2.15.2 is released. 1.20.x is not supported.
 
 ## Build
 
+Run `mvn clean install` in the matching AntiCore 1.9.2 checkout first for a local build.
+
 ```bash
 mvn clean package
 ```
 
-The plugin is written to `plugin/target/AntiFreecam-1.2.9.jar`.
+The plugin is written to `plugin/target/AntiFreecam-1.2.10.jar`.
 
 ```bash
 mvn test
@@ -46,7 +48,7 @@ mvn test
 
 ## Install
 
-1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.9.0.jar` and `AntiFreecam-1.2.9.jar` in `plugins/`.
+1. Put `packetevents-spigot-2.15.1.jar`, `AntiCore-1.9.2.jar` and `AntiFreecam-1.2.10.jar` in `plugins/`.
 2. Restart the server. `config.yml` is created on first start.
 
 AntiFreecam declares AntiCore as a required Paper plugin dependency with `join-classpath: true`.
@@ -85,18 +87,17 @@ The expensive masked form of a column is player-independent for most chunks at a
 AntiFreecam caches that base mask per chunk and only builds a per-player mask for chunks where the player
 actually has visible sections.
 
-Visibility changes are sent by AntiCore as incremental `MULTI_BLOCK_CHANGE` updates instead of full
-chunk columns, so revealing new terrain does not hitch the client or desync anticheat world caches.
-A direct block edit (digging or placing) forces a full chunk resend of the touched chunk(s) even when
-fewer than `resend.min-changed-blocks` blocks changed, so digging does not leave stale replacer blocks
-in front of the player. The server
-remains authoritative for collision: removing a block client-side cannot make the player fall through
-terrain the server still has. AntiCore and AntiFreecam both run on Paper's global region scheduler; ray
-casting is asynchronous, packet masking runs on the Netty thread.
+AntiCore sends visibility changes as incremental `MULTI_BLOCK_CHANGE` packets.
+The first edit in a burst can start a visibility pass immediately on an idle worker.
+Edits arriving during an async calculation stay pending. Paper tracks the columns sent to
+each client, so an opening can also update terrain beyond 16 chunks at higher view distances.
+The normal tick budget still governs publication. AntiFreecam forwards fully visible batches
+unchanged, cancels fully hidden batches and copies only a mixed batch for filtering.
+The editing player's recent edits still pass through.
 
 ## Configuration
 
-`config.yml` is created on first start. Sphere radius, ocean grid, look-ahead, worker threads and
+`config.yml` is created on first start. Corner prediction, movement look-ahead, worker threads and
 resend budgets are configured in **AntiCore's** `config.yml`, because AntiFreecam, AntiESP and AntiXray
 share one visibility computation. Block transparency overrides (`landscape.transparent-blocks`, `landscape.opaque-blocks`) and player-build transparency (`landscape.player-builds-transparent`, default `false`) are configured in AntiCore's `config.yml`; changing them requires `/anticore reload`.
 

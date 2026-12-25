@@ -14,8 +14,7 @@ import dev.serverdev.vision.antifreecam.config.PluginConfig;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 
 /**
  * Filters block-level packets for blocks that are currently masked for the
@@ -84,19 +83,27 @@ public final class BlockPacketListener implements PacketListener {
         if (blocks == null || blocks.length == 0) {
             return;
         }
-        List<WrapperPlayServerMultiBlockChange.EncodedBlock> kept = new ArrayList<>(blocks.length);
-        for (WrapperPlayServerMultiBlockChange.EncodedBlock block : blocks) {
-            if (!hidden(player, block.getX(), block.getY(), block.getZ())
-                    || recentEdits.editorOf(player, block.getX(), block.getY(), block.getZ())) {
-                kept.add(block);
+        // The common case is all-visible. Keep the original packet intact
+        // and allocate only when a visible entry follows a filtered one.
+        WrapperPlayServerMultiBlockChange.EncodedBlock[] filtered = null;
+        int kept = 0;
+        for (int i = 0; i < blocks.length; i++) {
+            var block = blocks[i];
+            if (hidden(player, block.getX(), block.getY(), block.getZ())
+                    && !recentEdits.editorOf(player, block.getX(), block.getY(), block.getZ())) {
+                continue;
             }
+            if (kept != i) {
+                if (filtered == null) filtered = Arrays.copyOf(blocks, blocks.length - 1);
+                filtered[kept] = block;
+            }
+            kept++;
         }
-        if (kept.isEmpty()) {
+        if (kept == 0) {
             event.setCancelled(true);
-            return;
-        }
-        if (kept.size() != blocks.length) {
-            wrapper.setBlocks(kept.toArray(new WrapperPlayServerMultiBlockChange.EncodedBlock[0]));
+        } else if (kept < blocks.length) {
+            wrapper.setBlocks(filtered == null ? Arrays.copyOf(blocks, kept)
+                    : filtered.length == kept ? filtered : Arrays.copyOf(filtered, kept));
             event.markForReEncode(true);
         }
     }

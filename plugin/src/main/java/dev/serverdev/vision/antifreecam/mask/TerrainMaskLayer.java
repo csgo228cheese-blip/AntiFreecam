@@ -138,7 +138,11 @@ public final class TerrainMaskLayer implements ChunkMaskLayer {
         if (maskVisibility == null || !maskVisibility.hasVisibilityInChunk(data.chunkX(), data.chunkZ())) {
             // Even without a reveal volume the protected surface band must come
             // from the incoming column: AntiXray may have hidden ores there.
-            Column preserved = ChunkMasker.reveal(baseColumn, column, data, null, settings, version);
+            // When the pipeline still uses the real section array, the
+            // cached base already contains its protected surface. A prior
+            // per-player layer (e.g. AntiXray) requires the full overlay.
+            Column preserved = column.getChunks() == data.sections() ? baseColumn
+                    : ChunkMasker.reveal(baseColumn, column, data, null, settings, version);
             return new MaskedChunk(preserved, light == null ? null : (maskLight ? base.light : light));
         }
         Column revealed = ChunkMasker.reveal(baseColumn, column, data, maskVisibility, settings, version);
